@@ -2,7 +2,7 @@
 
 A strategic take on Snakes and Ladders for adults. Bet tokens, set traps, plan your dice and talk your way up a 100-square board. Made for 4–6 players around one shared tablet or laptop (the app accepts 2–6).
 
-**Play:** https://YOUR-USERNAME.github.io/the-wager/
+**Play:** https://nicholaszanns.github.io/the-wager-german-A1/
 
 ## Goal
 
