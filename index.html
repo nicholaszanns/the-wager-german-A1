@@ -50,12 +50,24 @@ button:disabled{opacity:.3}
 .over>div{background:#fff;border-radius:18px;padding:22px;width:min(640px,100%);max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:12px}
 input{font:inherit;font-size:19px;padding:10px;border-radius:10px;border:2px solid #7b8794;flex:1;min-width:0}
 li{margin-bottom:6px;font-size:16px;line-height:1.35}
+#dice{position:absolute;inset:0;display:none;align-items:center;justify-content:center;pointer-events:none;z-index:2;--s:clamp(72px,15vmin,140px)}
+#dice.on{display:flex}
+#dice.out{opacity:0;transition:opacity .35s}
+#dice .pad{display:flex;flex-direction:column;align-items:center;gap:calc(var(--s)*.2);padding:calc(var(--s)*.4) calc(var(--s)*.5) calc(var(--s)*.25);border-radius:28px;background:rgba(23,33,43,.82);box-shadow:0 10px 40px rgba(0,0,0,.35)}
+#dice .throw{width:var(--s);height:var(--s);perspective:700px}
+#dice .toss{animation:toss 1.15s ease-out both}
+#dice .cube{width:100%;height:100%;position:relative;transform-style:preserve-3d}
+#dice .f{position:absolute;inset:0;backface-visibility:hidden}
+#dice .f svg{width:100%;height:100%}
+#dice .cap{color:#fff;font-size:20px;font-weight:700;min-height:1.3em;text-align:center}
+@keyframes toss{0%{transform:translate(-30vmin,12vmin) scale(.5)}35%{transform:translate(-9vmin,-9vmin) scale(1.25)}60%{transform:translate(3vmin,3vmin) scale(.92)}78%{transform:translate(1vmin,-2vmin) scale(1.04)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){#dice .toss{animation:none}}
 @media (orientation:portrait){#app{flex-direction:column}#side{width:100%;height:42%}#players{display:grid;grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
 <div id="app">
-<div id="boardwrap"><svg id="board" viewBox="0 0 1000 900" role="img" aria-label="Game board"></svg><div id="stage" aria-live="polite"></div></div>
+<div id="boardwrap"><svg id="board" viewBox="0 0 1000 900" role="img" aria-label="Game board"></svg><div id="stage" aria-live="polite"></div><div id="dice" role="status"></div></div>
 <div id="side">
 <div class="card" id="players"></div>
 <div class="card" id="action"></div>

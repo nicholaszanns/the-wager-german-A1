@@ -127,13 +127,39 @@ const ACT={
   next(){S.turn=(S.turn+1)%S.players.length;begin()}
 };
 
+// The die cast on the board. The roll itself is already decided (seeded) by ACT.roll();
+// this only shows it: a cube tumbles in and lands on the rolled face.
+let rolling=false,rollTimer=null,hideTimer=null;
+const FACE_ROT={1:[0,0],2:[-90,0],3:[0,-90],4:[0,90],5:[90,0],6:[0,180]};
+const CUBE_FACES=[[1,'rotateY(0deg)'],[6,'rotateY(180deg)'],[2,'rotateX(90deg)'],[5,'rotateX(-90deg)'],[3,'rotateY(90deg)'],[4,'rotateY(-90deg)']];
+function clearDice(){clearTimeout(rollTimer);clearTimeout(hideTimer);rollTimer=hideTimer=null;rolling=false;const d=$('dice');d.className='';d.innerHTML=''}
+function hideDice(){const d=$('dice');d.classList.add('out');hideTimer=setTimeout(()=>{d.className='';d.innerHTML=''},400)}
+function showDice(v,name,animate){
+  const d=$('dice');
+  d.className='on';
+  d.innerHTML=`<div class="pad"><div class="throw${animate?' toss':''}"><div class="cube">${CUBE_FACES.map(([n,t])=>`<div class="f" style="transform:${t} translateZ(calc(var(--s) / 2))">${face(n,'100%')}</div>`).join('')}</div></div><div class="cap" id="dcap">${animate?'Rolling…':esc(name)+' rolled '+v}</div></div>`;
+  const[rx,ry]=FACE_ROT[v],c=d.querySelector('.cube');
+  if(!animate){c.style.transform=`rotateX(${rx}deg) rotateY(${ry}deg)`;return}
+  c.style.transform='rotateX(-40deg) rotateY(-50deg)';
+  c.getBoundingClientRect();
+  requestAnimationFrame(()=>{c.style.transition='transform 1.15s cubic-bezier(.2,.7,.2,1)';c.style.transform=`rotateX(${rx+720}deg) rotateY(${ry+1080}deg)`});
+}
+function castDie(){
+  clearDice();
+  const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,v=S.roll,name=cur().name;
+  if(calm){showDice(v,name,false);render();hideTimer=setTimeout(hideDice,1600);return}
+  rolling=true;render();showDice(v,name,true);
+  rollTimer=setTimeout(()=>{rolling=false;rollTimer=null;const c=$('dcap');if(c)c.textContent=name+' rolled '+v;render();hideTimer=setTimeout(hideDice,1200)},1300);
+}
+
 // def marks the one button Enter presses; real choices never get it
 function btn(label,a,v,cls,off,def){return `<button data-a="${a}"${v!==undefined?` data-v="${v}"`:''} class="${cls||''}"${off?' disabled':''}${def?' data-default':''}>${label}</button>`}
 function panel(){
   const p=cur(),name=esc(p.name),nx=esc(nextP().name);
   const rivals=S.players.filter(q=>q!==p);
   let h='';
-  switch(S.phase){
+  if(rolling) h=`<h2>${name} is rolling…</h2><p>Watch the die on the board.</p>`;
+  else switch(S.phase){
   case 'free':h=`<h2>${name} has no tokens</h2><p>Do the task on the card to earn 2 tokens.</p>${btn('Done: +2 tokens','freeDone',undefined,'main')}${btn('Failed or skip','freeSkip')}`;break;
   case 'begin':h=`<h2>${name}'s turn</h2><p>On square ${p.pos}. Pocket die: <b>${p.pocket}</b></p>${btn('Roll the die','roll',undefined,'main die',false,!S.gateMode)}`+
     btn(S.gateMode?'Cancel gate':(p.gate?'Your gate is on '+p.gate:'Place a gate (2 tokens)'),'gate',undefined,S.gateMode?'sel':'',!!p.gate||p.tok<2)+
@@ -305,14 +331,16 @@ document.addEventListener('click',e=>{
   if(a==='rules') return rules();
   if(a==='close'){closeOverlay();return focusNext()}
   if(a==='count'){setupCount=+v;setup();return document.querySelector(`#overlay [data-a=count][data-v="${v}"]`).focus()}
-  if(a==='startgame'){const names=[...document.querySelectorAll('#overlay input')].map((i,k)=>i.value.trim()||'Player '+(k+1));stopTimer();start(names);closeOverlay();save();return render()}
+  if(a==='startgame'){const names=[...document.querySelectorAll('#overlay input')].map((i,k)=>i.value.trim()||'Player '+(k+1));stopTimer();clearDice();start(names);closeOverlay();save();return render()}
   if(a==='timer'){
     if(tick){stopTimer();return render('#action [data-a=timer]')}
     timeLeft=+v;tick=setInterval(()=>{timeLeft--;const c=$('clock');if(c)c.textContent=timeLeft>0?timeLeft:'Time!';if(timeLeft<=0){clearInterval(tick);tick=null;timeLeft=null}},1000);
     return render('#action [data-a=timer]')}
-  if(a==='undo'){if(history.length){stopTimer();S=JSON.parse(history.pop());save();render()}return}
+  if(a==='undo'){if(history.length){stopTimer();clearDice();S=JSON.parse(history.pop());save();render()}return}
   const snap=JSON.stringify(S);
   if(!['die','adj','stake','bet','gate','skip','answer','topic','ownTopic','moreTopics'].includes(a)){history.push(snap);if(history.length>60)history.shift();stopTimer()}
+  if(a==='roll'){ACT.roll();save();return castDie()}
+  if(!rolling)clearDice(); // any other action clears the die from the board
   ACT[a](v);save();render(a==='bet'?`#action [data-a=bet][data-v="${v}"]`:null);
 });
 // Keyboard: Enter presses the highlighted button, arrows move the highlight
